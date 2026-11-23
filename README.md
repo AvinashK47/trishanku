@@ -7,50 +7,54 @@
 [![Turborepo](https://img.shields.io/badge/Turborepo-Monorepo-EF4444?logo=turborepo&logoColor=white)](https://turbo.build/)
 [![Alpine Linux](https://img.shields.io/badge/Alpine_Linux-mini--rootfs-0D597F?logo=alpinelinux&logoColor=white)](https://alpinelinux.org/)
 
-**Trishanku** is a bare-metal Linux container runtime engineered from scratch in **C++20**, paired with a **Bun** orchestration daemon and a real-time **Next.js 16** telemetry dashboard within a polyglot Turborepo monorepo.
+**Trishanku** is a bare-metal Linux container runtime engineered from scratch in **C++20**, managed by a high-throughput **Bun TypeScript daemon**, and observed in real-time via a **Next.js 16** telemetry dashboard within a polyglot Turborepo monorepo.
 
-Standard container platforms (such as Docker, Podman, and containerd) treat the Linux kernel as a black box hidden behind layers of daemon abstraction. Trishanku pulls back the curtain, constructing isolated execution environments using raw Linux kernel primitives: `clone()` syscall flags, process namespaces, unified cgroups v2 hierarchies, and secure filesystem jailing with `pivot_root`.
-
-📖 **In-Depth Guide**: Read [docs/ARCHITECTURAL_CONCEPTS.md](docs/ARCHITECTURAL_CONCEPTS.md) for deep dives into `clone()`, stack memory mechanics, `pivot_root`, and interview prep cheat sheets.  
-🌱 **Beginner's Visual Guide**: Read [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) for zero-jargon explanations, Truman Show analogies, architecture rationale, and end-to-end request lifecycle.  
-❓ **Real-World FAQ**: Read [docs/FAQ.md](docs/FAQ.md) for direct answers to core doubts (Dual PIDs, why host files were visible in Phase 1, `execvp` memory swapping, `df -h` disk geometry, and mount tables).
+Standard container engines (like Docker, Podman, and containerd) treat the Linux kernel as a black box. Trishanku dismantles that abstraction, constructing isolated execution sandboxes using raw Linux kernel primitives: `clone()` syscall flags, process namespaces, unified cgroups v2 hierarchies, and secure filesystem jailing with `pivot_root`.
 
 ---
 
-## 📐 1. Architecture & System Flow
+## 📚 Technical Documentation Hub
 
-Trishanku spans three distinct architectural tiers: the low-level C++ runtime engine, the Bun asynchronous daemon, and the Next.js observability client.
+* 🌱 **[Beginner's Visual Guide](docs/BEGINNER_GUIDE.md)**: Zero-jargon explanations, Truman Show analogy, architecture rationale, and end-to-end request lifecycle.
+* 🏛️ **[Architectural Concepts Manual](docs/ARCHITECTURAL_CONCEPTS.md)**: Deep technical manual covering x86_64 downward stack allocation, memory alignment, `pivot_root` vs `chroot`, cgroups v2, and interview cheat sheets.
+* ❓ **[Frequently Asked Questions (FAQ)](docs/FAQ.md)**: 15 deep-dive Q&As answering real-world systems questions (dual PIDs, symlink traps, `pipe2` race conditions, OOM killer mechanics, and disk geometry).
+
+---
+
+## 📐 1. Architecture & System Topology
+
+Trishanku spans three architectural layers: the low-level C++ runtime engine, the Bun asynchronous daemon, and the Next.js observability workbench.
 
 ```mermaid
 flowchart TB
     subgraph Client ["Observability Layer (apps/web)"]
-        UI["Next.js 16 App Router<br/>Terminal Console (xterm.js / stream)<br/>Live Metrics & Resource Gauges"]
+        UI["Next.js 16 App Router (Port 3000)<br/>Dark Mode Terminal • 1-Click Kernel Tests • Live Gauges"]
     end
 
     subgraph Orchestrator ["Daemon Orchestrator (apps/daemon)"]
-        Daemon["Bun Service (Port 8080)<br/>Bun.serve WebSocket Router<br/>OCI Execution Spec Builder<br/>Bun.spawn Process Supervisor"]
+        Daemon["Bun Service (Port 8080)<br/>Bun.serve WebSocket Router<br/>Web Streams • Bun.spawn Process Supervisor"]
     end
 
     subgraph Runtime ["Low-Level Container Runtime (packages/runtime)"]
-        Engine["Trishanku Binary (C++20)<br/>CLI Arguments & OCI Spec Ingestion<br/>Stack Allocation (1MB)"]
+        Engine["Trishanku Binary (C++20)<br/>CLI Arguments & OCI Spec Ingestion<br/>Stack Allocation (1MB aligned) • pipe2 Sync"]
         
         subgraph Kernel ["Linux Kernel Primitives"]
             NS["Namespaces<br/>CLONE_NEWPID (PID 1)<br/>CLONE_NEWUTS (hostname)<br/>CLONE_NEWNS (mount private)"]
-            CG["Cgroups v2 (/sys/fs/cgroup/trishanku/)<br/>memory.max | cpu.max | cgroup.procs"]
-            FS["RootFS Jailing<br/>pivot_root() | MS_BIND<br/>Fresh /proc Mount | Unlink .old_root"]
+            CG["Cgroups v2 (/sys/fs/cgroup/trishanku/)<br/>memory.max | memory.swap.max=0<br/>pids.max | cpu.max"]
+            FS["RootFS Jailing<br/>pivot_root() | MS_BIND<br/>Fresh /proc Mount | umount2 .old_root"]
             Payload["Isolated Container Payload<br/>(/bin/sh inside Alpine Linux rootfs)"]
         end
     end
 
     UI <-->|"WebSocket Telemetry (Bidirectional Streams)"| Daemon
     Daemon -->|"Bun.spawn(['sudo', './bin/trishanku', ...])"| Engine
-    Engine -->|"1. clone(child_fn, stack, flags, ...)"| NS
+    Engine -->|"1. clone(entrypoint, stack, flags)"| NS
     Engine -->|"2. Write PID to cgroup.procs & apply limits"| CG
     Engine -->|"3. pivot_root(rootfs, old_root)"| FS
     FS --> Payload
     Payload -->|"Raw stdout / stderr"| Engine
     Engine -->|"Stream stdout / stderr"| Daemon
-    Daemon -->|"Broadcast Log Chunks & Cgroup Metrics"| UI
+    Daemon -->|"Broadcast Log Chunks & Telemetry"| UI
 ```
 
 ---
@@ -59,29 +63,33 @@ flowchart TB
 
 ### A. Linux Namespaces (Process Isolation)
 The Linux kernel uses namespaces to partition global system resources so that processes see only their isolated slice of the system:
-* **`CLONE_NEWPID`**: Isolates process IDs. The container's root entry process becomes `PID 1` inside its namespace, taking responsibility for child process harvesting, while carrying an unprivileged host PID.
+* **`CLONE_NEWPID`**: Isolates process IDs. The container entry process becomes `PID 1` inside its namespace, taking responsibility for child process harvesting, while holding an unprivileged host PID.
 * **`CLONE_NEWUTS`**: Isolates hostname and NIS domain identities via `sethostname("trishanku-sandbox", ...)`.
 * **`CLONE_NEWNS`**: Clones the filesystem mount tree into a private namespace. Mounts are explicitly marked private (`mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL)`) to prevent mount changes from propagating to host namespaces.
 
-### B. Control Groups v2 (Resource Enforcement)
+### B. Root Filesystem Jailing (`pivot_root`)
+Unlike `chroot`—which only changes directory path resolution and is vulnerable to escape via file descriptor retention or `fchdir()`—Trishanku implements the atomic `pivot_root` sequence:
+1. Bind-mounts the extracted Alpine Linux mini-rootfs onto itself (`MS_BIND | MS_REC`) to satisfy the kernel mount point prerequisite.
+2. Creates a temporary detachment target directory: `<new_root>/.old_root`.
+3. Issues `pivot_root(new_root, old_root)` to swap the mount roots.
+4. Mounts an isolated pseudo-filesystem at `/proc` to guarantee process introspection commands (`ps`, `top`) only reflect the container namespace.
+5. Detaches and unmounts the host root via `umount2("/.old_root", MNT_DETACH)` and removes the placeholder directory.
+
+### C. Control Groups v2 (Resource Enforcement & OOM Killer)
 Trishanku enforces strict resource ceilings through the unified cgroups v2 tree (`/sys/fs/cgroup`):
+* Activates subtree controllers: `+memory +cpu +pids` in `/sys/fs/cgroup/trishanku/cgroup.subtree_control`.
 * Dynamically provisions a container leaf cgroup: `/sys/fs/cgroup/trishanku/<container_id>/`.
 * Migrates the target PID by writing to `/sys/fs/cgroup/trishanku/<container_id>/cgroup.procs`.
-* Enforces hard memory boundaries via `memory.max` (e.g., `268435456` for 256MB) and throttles CPU cycles via `cpu.max` quotas.
+* Sets physical memory ceiling via `memory.max` and sets `memory.swap.max = 0` to prevent memory leaking into disk swap.
+* Protects against fork-bombs using `pids.max` (e.g. 64 processes).
+* Synchronizes parent and child execution via a UNIX pipe (`pipe2`), ensuring resource limits are fully locked before the child executes untrusted code.
+* Traps kernel Out-Of-Memory events (`oom_kill` in `memory.events`), cleanly harvesting termination code **`137`** ($128 + 9$ `SIGKILL`).
 
-### C. Root Filesystem Jailing (`pivot_root`)
-Unlike `chroot`—which does not change the root mount and is susceptible to escape via file descriptor hopping or `fchdir()`—Trishanku implements the atomic `pivot_root` sequence:
-1. Bind-mounts the extracted Alpine Linux mini-rootfs onto itself (`MS_BIND | MS_REC`).
-2. Creates a temporary detachment target directory: `<new_root>/.old_root`.
-3. Issues `pivot_root(new_root, old_root)`.
-4. Mounts a isolated pseudo-filesystem at `/proc` to guarantee process introspection commands (`ps`, `top`) only reflect the container namespace.
-5. Detaches and unmounts the host root via `umount2("/.old_root", MNT_DETACH)` and removes the directory placeholder.
-
-### D. Daemon Orchestrator & Live Telemetry (Bun)
+### D. Daemon Orchestrator & Live Streaming (Bun)
 * Serves HTTP and WebSocket endpoints using Bun's native C-level networking.
 * Translates API container configurations into execution bundles.
 * Invokes the compiled C++ binary using `Bun.spawn()` and captures standard input, output, and error streams as standard `ReadableStream` instances.
-* Polls `/sys/fs/cgroup/trishanku/<id>/memory.current` and `cpu.stat` to stream telemetry frames directly to the browser.
+* Broadcasts log chunks and container lifecycle events over WebSockets to connected browsers.
 
 ---
 
@@ -91,12 +99,12 @@ Unlike `chroot`—which does not change the root mount and is susceptible to esc
 trishanku/
 ├── apps/
 │   ├── daemon/                    # Bun + TypeScript process orchestrator & telemetry server
-│   │   ├── index.ts               # Bun.serve HTTP/WebSocket router & spawn manager
+│   │   ├── index.ts               # Bun.serve HTTP/WebSocket router & spawn supervisor
 │   │   ├── package.json
 │   │   └── tsconfig.json
 │   └── web/                       # Next.js 16 + Tailwind CSS observability dashboard
 │       ├── src/
-│       │   └── app/               # App Router pages (Terminal, Container Cards, Metrics)
+│       │   └── app/               # Next.js App Router (Workbench, Terminal, Metrics)
 │       ├── package.json
 │       └── tsconfig.json
 ├── packages/
@@ -104,10 +112,13 @@ trishanku/
 │   │   ├── src/
 │   │   │   └── main.cpp           # Kernel clone(), namespaces, cgroups v2, pivot_root
 │   │   ├── rootfs/                # Target directory for unpacked Alpine mini-rootfs
-│   │   ├── Makefile               # Native g++ build targets (build, run, clean)
+│   │   ├── scripts/               # Automated Alpine rootfs fetch & extraction
+│   │   ├── tests/                 # Static memory exhaustion test tools
+│   │   ├── Makefile               # Native g++ build targets (build, run, rootfs, clean)
 │   │   └── package.json           # Turborepo npm bridge ("build": "make build")
 │   ├── eslint-config/             # Shared ESLint configuration
 │   └── typescript-config/         # Shared TypeScript configuration
+├── docs/                          # Comprehensive technical and beginner manuals
 ├── package.json                   # Root workspace manifest
 ├── pnpm-workspace.yaml            # Monorepo workspace boundaries
 └── turbo.json                     # Turborepo task pipeline orchestration
@@ -115,15 +126,15 @@ trishanku/
 
 ---
 
-## 🗺️ 4. Implementation Roadmap
+## 🗺️ 4. Implementation Status
 
-| Phase | Milestone | Core Components |
-|---|---|---|
-| **Phase 1** | **Process Namespace Isolation** | `clone()` with `CLONE_NEWPID \| CLONE_NEWUTS \| CLONE_NEWNS`, child stack setup, PID 1 shell verification |
-| **Phase 2** | **Filesystem Jailing & RootFS** | Alpine Linux mini-rootfs extraction, `pivot_root` sequence, fresh `/proc` mount, detachment |
-| **Phase 3** | **Cgroups v2 Resource Throttling** | Dynamic `/sys/fs/cgroup/trishanku/<id>` leaf nodes, `memory.max`, `cpu.max`, synthetic OOM tests |
-| **Phase 4** | **Bun Daemon Orchestration** | `Bun.serve` WebSocket hub, `Bun.spawn()` process manager, stream multiplexing |
-| **Phase 5** | **Next.js Observability UI** | Real-time terminal streaming, active container status, live memory & CPU graph cards |
+| Phase | Milestone | Scope & Deliverables | Status |
+|---|---|---|---|
+| **Phase 1** | **Process Namespace Isolation** | `clone()` with `CLONE_NEWPID \| CLONE_NEWUTS \| CLONE_NEWNS`, downward stack alignment, PID 1 shell verification | **Completed** ✅ |
+| **Phase 2** | **Filesystem Jailing & RootFS** | Alpine Linux mini-rootfs integration, atomic `pivot_root(2)`, fresh `/proc` mount, host root detachment | **Completed** ✅ |
+| **Phase 3** | **Cgroups v2 Resource Enforcement** | Leaf nodes in `/sys/fs/cgroup/trishanku/`, `memory.max`, `memory.swap.max=0`, `pids.max`, `pipe2` sync, OOM Killer (Exit 137) | **Completed** ✅ |
+| **Phase 4** | **Bun Daemon Orchestration** | `Bun.serve` WebSocket hub, `Bun.spawn()` process supervisor, web streams multiplexing | **Completed** ✅ |
+| **Phase 5** | **Next.js 16 Observability UI** | Precision dark-mode workbench, real-time streaming terminal, 1-click kernel presets, execution registry | **Completed** ✅ |
 
 ---
 
@@ -133,26 +144,26 @@ trishanku/
 
 * **Linux OS** with Linux Kernel 5.8+ (Cgroups v2 enabled)
 * **GCC / G++ 12+** (supporting `-std=c++20`)
-* **Make**
+* **Make**, **curl**, and **tar**
 * **Bun 1.1+**
 * **pnpm 9+** / **Node.js 20+**
 * Root privileges (`sudo`) for Linux namespace and cgroup manipulation
 
-### Building the Runtime
+### 1. Build the Runtime & Setup RootFS
 
 ```bash
 # Clone the repository
-git clone https://github.com/avinashk47/trishanku.git
+git clone https://github.com/AvinashK47/trishanku.git
 cd trishanku
 
 # Install monorepo dependencies
 pnpm install
 
-# Compile the C++20 container runtime via Turborepo
-pnpm run build
+# Download and unpack Alpine Linux mini-rootfs
+make -C packages/runtime rootfs
 
-# Or compile directly in packages/runtime
-cd packages/runtime && make build
+# Compile the C++20 container runtime
+make -C packages/runtime build
 ```
 
 > [!IMPORTANT]
@@ -160,9 +171,55 @@ cd packages/runtime && make build
 
 ---
 
-## 🔬 6. Verification & Testing
+### 2. Start the Full-Stack System
 
-* **PID Isolation Check**: Running `echo $$` inside the spawned container shell yields `PID 1`.
-* **Hostname Isolation Check**: Changing hostname via `hostname trishanku-test` does not alter the host system hostname.
-* **Mount Tree Isolation Check**: Host mount table remains untouched when mounts/unmounts occur inside the container.
-* **Cgroup Memory Cap Verification**: Stress tests allocating beyond `memory.max` trigger clean kernel OOM termination without impacting host memory stability.
+Run the Bun daemon and the Next.js 16 dashboard concurrently:
+
+```bash
+# Terminal 1: Launch the Bun Daemon Orchestrator (Port 8080)
+pnpm run dev:daemon
+
+# Terminal 2: Launch the Observability Dashboard (Port 3000)
+pnpm run dev:web
+```
+
+Open your browser at **`http://localhost:3000`** to access the Trishanku Kernel Workbench.
+
+---
+
+## 🔬 6. Direct CLI Verification & Kernel Tests
+
+You can also run Trishanku directly from the terminal without the web dashboard:
+
+| Test Target | CLI Command | Expected Behavior |
+|---|---|---|
+| **PID 1 Verification** | `sudo ./packages/runtime/bin/trishanku /bin/sh -c "echo \$\$"` | Outputs `1` (Container is root init process) |
+| **Alpine OS Check** | `sudo ./packages/runtime/bin/trishanku cat /etc/os-release` | Outputs `NAME="Alpine Linux"` (Host is Arch) |
+| **Process Tree Isolation** | `sudo ./packages/runtime/bin/trishanku ps aux` | Displays only PID 1 (Zero host process leakage) |
+| **Jailed RootFS** | `sudo ./packages/runtime/bin/trishanku ls -la /` | Shows only Alpine directories; host `/home` is unmounted |
+| **Normal RAM Workload** | `sudo ./packages/runtime/bin/trishanku --memory 32M /bin/exhaust_memory 16` | Allocates 16MB inside 32MB limit; exits cleanly (`0`) |
+| **Kernel OOM Killer Trigger** | `sudo ./packages/runtime/bin/trishanku --memory 16M /bin/exhaust_memory 32` | Linux kernel terminates rogue container with **`SIGKILL` (Exit 137)** |
+
+---
+
+## 🔌 7. Daemon REST & WebSocket API
+
+The Bun daemon (`apps/daemon/index.ts`) exposes both REST endpoints and real-time WebSocket channels:
+
+### HTTP Endpoints (`http://localhost:8080`)
+* **`GET /health`**: Health check and runtime binary resolution status.
+* **`GET /api/containers`**: Returns history of executed containers with metadata and logs.
+* **`POST /api/containers/run`**: Dispatches a container payload:
+  ```json
+  {
+    "rawCommand": "ls -la /",
+    "memory": "64M",
+    "pids": 64
+  }
+  ```
+
+### WebSocket Protocol (`ws://localhost:8080/ws`)
+* **`container:list`**: Initial state payload sent upon client connection.
+* **`container:started`**: Broadcast when a container process is spawned.
+* **`container:output`**: Real-time chunk stream: `{ id, type: "stdout" | "stderr", chunk }`.
+* **`container:finished`**: Broadcast upon process exit with final status and exit code.
