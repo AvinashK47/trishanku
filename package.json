@@ -3,6 +3,10 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
+    "build:runtime": "make -C packages/runtime build",
+    "setup:rootfs": "make -C packages/runtime rootfs",
+    "dev:daemon": "bun apps/daemon/index.ts",
+    "dev:web": "cd apps/web && ./node_modules/.bin/next dev -p 3000",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",

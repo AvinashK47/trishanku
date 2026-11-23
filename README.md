@@ -11,6 +11,10 @@
 
 Standard container platforms (such as Docker, Podman, and containerd) treat the Linux kernel as a black box hidden behind layers of daemon abstraction. Trishanku pulls back the curtain, constructing isolated execution environments using raw Linux kernel primitives: `clone()` syscall flags, process namespaces, unified cgroups v2 hierarchies, and secure filesystem jailing with `pivot_root`.
 
+📖 **In-Depth Guide**: Read [docs/ARCHITECTURAL_CONCEPTS.md](docs/ARCHITECTURAL_CONCEPTS.md) for deep dives into `clone()`, stack memory mechanics, `pivot_root`, and interview prep cheat sheets.  
+🌱 **Beginner's Visual Guide**: Read [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) for zero-jargon explanations, Truman Show analogies, architecture rationale, and end-to-end request lifecycle.  
+❓ **Real-World FAQ**: Read [docs/FAQ.md](docs/FAQ.md) for direct answers to core doubts (Dual PIDs, why host files were visible in Phase 1, `execvp` memory swapping, `df -h` disk geometry, and mount tables).
+
 ---
 
 ## 📐 1. Architecture & System Flow
