@@ -1,5 +1,6 @@
 # 🔱 Trishanku — Bare-Metal Linux Container Runtime & Visual Lab
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-trishanku.avinashk47.me-5ab9fc?style=flat)](https://trishanku.avinashk47.me)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white)](https://en.cppreference.com/w/cpp/20)
 [![Linux Kernel](https://img.shields.io/badge/Linux_Kernel-Namespaces_%7C_Cgroups_v2-FCC624?logo=linux&logoColor=black)](https://man7.org/linux/man-pages/man7/namespaces.7.html)
 [![Bun](https://img.shields.io/badge/Bun-1.1+-000000?logo=bun&logoColor=white)](https://bun.sh/)
@@ -7,9 +8,11 @@
 [![Turborepo](https://img.shields.io/badge/Turborepo-Monorepo-EF4444?logo=turborepo&logoColor=white)](https://turbo.build/)
 [![Alpine Linux](https://img.shields.io/badge/Alpine_Linux-mini--rootfs-0D597F?logo=alpinelinux&logoColor=white)](https://alpinelinux.org/)
 
+**Live Interactive Explorer & Kernel Simulator:** **[https://trishanku.avinashk47.me](https://trishanku.avinashk47.me)**
+
 **Trishanku** builds a Linux container engine from scratch in **C++20**, manages live runs via a **Bun TypeScript daemon**, and visualizes every kernel syscall inside a **Next.js 16** interactive story and workbench.
 
-No Docker daemon, no containerd black box—every sandbox is built directly from raw Linux calls: `pipe2(O_CLOEXEC)`, `clone()`, `cgroups v2`, `pivot_root(2)`, `umount2()`, and `execvp()`. Plus, the web app includes a **step-by-step browser simulator**, so anyone can replay every kernel lock even without Linux root access.
+No Docker daemon, no containerd black box—every sandbox is built directly from raw Linux calls: `pipe2(O_CLOEXEC)`, `clone()`, `cgroups v2`, `pivot_root(2)`, `umount2()`, and `execvp()`. For public visitors, **[trishanku.avinashk47.me](https://trishanku.avinashk47.me)** serves a zero-compute **static browser simulator**; clone and run `pnpm run dev` on Linux to execute the real C++20 binary on your own machine.
 
 ---
 
@@ -125,6 +128,7 @@ You can test every Linux kernel invariant directly from your shell:
 
 ```text
 trishanku/
+├── .github/workflows/          # deploy.yml (builds static apps/web/out -> Oracle VM PM2/Nginx)
 ├── apps/
 │   ├── daemon/                 # Bun HTTP + WebSocket supervisor (:8080)
 │   └── web/                    # Next.js 16 story + live/sim workbench (:3000)
@@ -146,6 +150,13 @@ trishanku/
     ├── ARCHITECTURAL_CONCEPTS.md # Stacks, VFS mounts, task_struct & cgroups v2 internals
     └── FAQ.md                  # 15 deep Q&As & kernel bugs solved
 ```
+
+---
+
+## Static Production Hosting & CI/CD
+
+* **Hosted Demo (`https://trishanku.avinashk47.me`)**: Serves the static export (`apps/web/out/`) behind Nginx (HTTPS via Let's Encrypt) and PM2 (`trishanku-web` on port `3100`). Public visitors run the in-browser step simulator safely without triggering server-side `sudo` execution.
+* **CI Workflow ([.github/workflows/deploy.yml](.github/workflows/deploy.yml))**: On push to `main`, builds `apps/web/out/` with `pnpm --filter web build` and atomically syncs the static bundle to the VM (`VM_HOST`, `VM_USER`, `VM_SSH_KEY` GitHub Secrets) before reloading `trishanku-web`.
 
 ---
 

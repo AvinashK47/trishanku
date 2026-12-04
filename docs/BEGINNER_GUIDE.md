@@ -61,7 +61,7 @@ Follow this exact flow whenever you trace or demo a container spawn:
 
 ## 5. 3-Minute Loom Demo & Interview Script
 
-Open `http://localhost:3000` (with `pnpm run dev` running on Linux, OR right in static browser simulator mode):
+Open **`https://trishanku.avinashk47.me`** (static browser simulator) or **`http://localhost:3000`** with `pnpm run dev` running on Linux:
 
 1. **Hook (15s)**: Start at the Hero -> explain *"Containers aren't mini VMs; they're one C++ process wearing kernel blinders and resource fences."*
 2. **Walk the 5 Steps (45s)**: Scroll to **Story** and click steps `1` -> `5`, highlighting the two columns (**Real PC Sees vs Sandbox Sees**) so viewers see *PID 427575 on host = PID 1 inside*.
