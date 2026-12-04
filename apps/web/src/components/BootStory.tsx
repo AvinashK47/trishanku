@@ -26,35 +26,35 @@ export function BootStory() {
           </h2>
         </div>
 
+        <div
+          className="tk-story-tabs"
+          role="tablist"
+          aria-label="Container boot stages"
+        >
+          {BOOT_STAGES.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={stageIdx === idx}
+              onClick={() => setStageIdx(idx)}
+              className="tk-story-tab"
+            >
+              <StatusMark
+                status={idx < stageIdx ? "done" : idx === stageIdx ? "running" : "pending"}
+                progress={idx === stageIdx ? 0.65 : undefined}
+                size={13}
+                strike={false}
+                doneColor="#5ce0a8"
+                color={stageIdx === idx ? "#0a0d14" : "#5ab9fc"}
+              />
+              <span>{s.shortLabel}</span>
+            </button>
+          ))}
+        </div>
+
         <div className="tk-story-wrap">
           <div className="tk-story-left">
-            <div
-              className="tk-story-tabs"
-              role="tablist"
-              aria-label="Container boot stages"
-            >
-              {BOOT_STAGES.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={stageIdx === idx}
-                  onClick={() => setStageIdx(idx)}
-                  className="tk-story-tab"
-                >
-                  <StatusMark
-                    status={idx < stageIdx ? "done" : idx === stageIdx ? "running" : "pending"}
-                    progress={idx === stageIdx ? 0.65 : undefined}
-                    size={13}
-                    strike={false}
-                    doneColor="#5ce0a8"
-                    color={stageIdx === idx ? "#0a0d14" : "#5ab9fc"}
-                  />
-                  <span>{s.shortLabel}</span>
-                </button>
-              ))}
-            </div>
-
             <SpotlightCard
               theme="dark"
               spotlightColor="#5ab9fc"
@@ -146,6 +146,10 @@ export function BootStory() {
                   <BracketSafeText text={stage.codeSnippet} />
                 </code>
               </pre>
+              <div className="tk-inspector__foot">
+                <span>Syscall boundary: <strong style={{ color: "var(--ink)", fontWeight: 500 }}>{stage.syscall}</strong></span>
+                <span className="tk-line-ok">Enforced in C++20</span>
+              </div>
             </div>
           </div>
         </div>

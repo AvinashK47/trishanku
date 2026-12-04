@@ -149,7 +149,7 @@ write(sync_pipe[1], &go_signal, 1);`,
     syscall: "SYS_pivot_root",
     fileRef: "main.cpp:48-87",
     summary:
-      "The child turns the Alpine folder into its entire `/` drive, mounts a tiny process list (`/proc`), unmounts the real host computer (`umount2`), and fixes `PATH`.",
+      "The child turns the Alpine folder into its root (/) drive, mounts a tiny process list (/proc), unmounts the real host computer (umount2), and fixes PATH.",
     whyItMatters:
       "Unlike chroot, umount2 leaves zero secret doors back to your host /home files or SSH keys.",
     hostState: [
@@ -159,8 +159,8 @@ write(sync_pipe[1], &go_signal, 1);`,
       { label: "Host apps", value: "210+ untouched" },
     ],
     childState: [
-      { label: "Visible `/`", value: "Alpine 3.20 (8.1 MB)", highlight: true },
-      { label: "`ps` process list", value: "Fresh /proc (PID 1 only)" },
+      { label: "Visible /", value: "Alpine 3.20 (8.1 MB)", highlight: true },
+      { label: "ps process list", value: "Fresh /proc (PID 1 only)" },
       { label: "Command PATH", value: "/bin:/usr/bin:/sbin" },
       { label: "Old host dir", value: "Removed (rmdir)" },
     ],
@@ -278,7 +278,7 @@ function makeBaseSteps(
           kind: "banner",
           text:
             "========================================================\n" +
-            " 🔱 [TRISHANKU CONTAINER SANDBOX INITIALIZED]\n" +
+            " ◆ [TRISHANKU CONTAINER SANDBOX INITIALIZED]\n" +
             " Inside Container PID : 1 (Expected: 1)\n" +
             " Hostname             : trishanku-sandbox\n" +
             " Root Filesystem      : Jailed (Alpine Linux)\n" +

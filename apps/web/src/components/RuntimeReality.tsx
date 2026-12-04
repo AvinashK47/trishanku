@@ -6,16 +6,47 @@ export function RuntimeReality() {
         className="section statement bg-dots"
         id="thesis"
         data-moment="word-highlight"
+        data-moment-opts='{"from": 0.94, "to": 0.62}'
         aria-label="Core engineering model"
         suppressHydrationWarning
       >
-        <div className="wrap">
-          <p className="t-label muted">The simple idea</p>
+        <div className="wrap tk-thesis-wrap">
+          <div className="tk-thesis-head">
+            <span className="t-label muted">Core runtime principle</span>
+            <span className="mono muted tk-hide-sm" style={{ fontSize: "13px" }}>
+              Zero hypervisor · Native Linux syscalls
+            </span>
+          </div>
+
           <p className="mo-wh__text">
             A container is not a mini VM — it is one{" "}
             <strong>ordinary app</strong> wearing Linux blinders for privacy and
             strict fences for memory.
           </p>
+
+          <div className="grid tk-thesis-pillars">
+            <div className="span-4 tk-pillar">
+              <span className="tk-pillar__num">PID 1</span>
+              <p className="tk-pillar__title">Private namespace bubble</p>
+              <p className="tk-pillar__desc">
+                clone() isolates PIDs, hostname, and mounts without booting a guest OS.
+              </p>
+            </div>
+            <div className="span-4 tk-pillar">
+              <span className="tk-pillar__num">8.1 MB</span>
+              <p className="tk-pillar__title">Atomic Alpine filesystem jail</p>
+              <p className="tk-pillar__desc">
+                pivot_root(2) swaps the mount root and detaches the host drive cleanly.
+              </p>
+            </div>
+            <div className="span-4 tk-pillar">
+              <span className="tk-pillar__num">0 MB</span>
+              <p className="tk-pillar__title">Zero-swap memory enforcement</p>
+              <p className="tk-pillar__desc">
+                memory.swap.max = 0 ensures page breaches trigger instant exit 137.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

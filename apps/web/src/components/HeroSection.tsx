@@ -82,17 +82,17 @@ export function HeroSection() {
                     <b>pivot_root</b>
                   </div>
                 </div>
-                <div className="tk-hero-console" data-ly-steps="900">
+                <div className="tk-hero-console">
                   <div className="tk-line-muted">
                     $ sudo trishanku --memory 32M /bin/exhaust_memory 16
                   </div>
-                  <div className="tk-line-muted" data-step="">
+                  <div className="tk-line-muted">
                     <BracketSafeText text="[trishanku-parent] Child Host PID: 427575 -> cgroup.procs locked" />
                   </div>
-                  <div className="tk-line-accent" data-step="">
-                    🔱 Sandbox PID: 1 · Hostname: trishanku-sandbox · Root: Alpine 3.20
+                  <div className="tk-line-accent">
+                    ◆ Sandbox PID: 1 · Hostname: trishanku-sandbox · Root: Alpine 3.20
                   </div>
-                  <div className="tk-line-ok" data-step="">
+                  <div className="tk-line-ok">
                     <BracketSafeText text="[exhaust_memory] Touched 16 MB inside 32M ceiling -> exited (0)" />
                   </div>
                 </div>

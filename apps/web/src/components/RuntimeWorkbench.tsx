@@ -81,8 +81,13 @@ export function RuntimeWorkbench() {
 
   const autoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const terminalRef = useRef<HTMLDivElement | null>(null);
+  const didMountRef = useRef(false);
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
     if (terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
     }
@@ -486,14 +491,7 @@ export function RuntimeWorkbench() {
                       id="tk-pids-input"
                       value={pidsLimit}
                       onChange={(e) => setPidsLimit(Number(e.target.value))}
-                      style={{
-                        background: "#0a0d14",
-                        color: "var(--ink)",
-                        border: "1px solid var(--line)",
-                        borderRadius: "var(--r-sm)",
-                        padding: "3px 6px",
-                        fontSize: "13px",
-                      }}
+                      className="tk-select"
                     >
                       <option value={16}>16</option>
                       <option value={32}>32</option>
@@ -576,17 +574,7 @@ export function RuntimeWorkbench() {
                   placeholder="filter logs..."
                   value={logSearch}
                   onChange={(e) => setLogSearch(e.target.value)}
-                  style={{
-                    height: "30px",
-                    width: "124px",
-                    padding: "0 8px",
-                    borderRadius: "var(--r-sm)",
-                    border: "1px solid var(--line)",
-                    background: "#0a0d14",
-                    color: "var(--ink)",
-                    fontSize: "13px",
-                    fontFamily: "var(--font-mono)",
-                  }}
+                  className="tk-filter-input"
                 />
 
                 <button
