@@ -35,7 +35,7 @@ export function FooterClose() {
                 Trishanku
               </a>
               <p className="footer__lede">
-                Bare-metal Linux container runtime engine built in C++20.
+                Bare-metal Linux container runtime engine built in C++20. Run locally with pnpm run dev for live kernel execution.
               </p>
             </div>
 
@@ -64,13 +64,25 @@ export function FooterClose() {
             </div>
 
             <div className="span-2 footer__col">
-              <h3>Architecture</h3>
+              <h3>Source &amp; Docs</h3>
               <ul>
                 <li>
-                  <a href="#isolation">Kernel primitives</a>
+                  <a
+                    href="https://github.com/AvinashK47/trishanku"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    GitHub repo ↗
+                  </a>
                 </li>
                 <li>
-                  <a href="#primitives">Host vs sandbox</a>
+                  <a
+                    href="https://github.com/AvinashK47/trishanku/blob/main/packages/runtime/src/main.cpp"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    C++20 main.cpp ↗
+                  </a>
                 </li>
               </ul>
             </div>

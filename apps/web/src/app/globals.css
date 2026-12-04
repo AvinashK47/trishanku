@@ -758,9 +758,67 @@
   background: #fb7185;
 }
 
+.tk-proof-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #0d121e;
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.tk-proof-bar__msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tk-proof-tag {
+  padding: 2px 7px;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  background: rgb(90 185 252 / 0.14);
+  color: #5ab9fc;
+  border: 1px solid rgb(90 185 252 / 0.3);
+}
+
+.tk-proof-tag.is-live {
+  background: rgb(92 224 168 / 0.14);
+  color: #5ce0a8;
+  border-color: rgb(92 224 168 / 0.3);
+}
+
+.tk-proof-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.tk-proof-link {
+  color: #e9edf3;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.tk-proof-link:hover {
+  color: #5ab9fc;
+  text-decoration-color: #5ab9fc;
+}
+
 .tk-terminal {
   flex: 1 1 auto;
-  min-height: 220px;
+  min-height: 150px;
   padding: 12px 14px;
   overflow-y: auto;
   font-family: var(--font-mono);
@@ -865,8 +923,8 @@ main > section.section.bg-dots:not(.section--hero) {
     overflow-y: auto;
   }
   #workbench .tk-terminal {
-    min-height: 150px;
-    max-height: 200px;
+    min-height: 130px;
+    max-height: 170px;
   }
   main > section#isolation.section.g2:not(.g2m) > .wrap {
     row-gap: var(--s-3);

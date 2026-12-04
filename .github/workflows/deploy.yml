@@ -1,0 +1,76 @@
+name: Deploy Static Web to Oracle VM
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-oracle-vm
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build static Next.js bundle
+        run: pnpm --filter web build
+
+      - name: Configure SSH & known_hosts
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ] || [ -z "$VM_HOST" ]; then
+            echo "::error::Missing VM_SSH_KEY or VM_HOST repository secret."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Sync static bundle & reload PM2
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          tar -czf - -C apps/web/out . | ssh -i ~/.ssh/deploy_key "$VM_USER@$VM_HOST" '
+            set -e
+            export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+            rm -rf "$HOME/trishanku/out.tmp"
+            mkdir -p "$HOME/trishanku/out.tmp"
+            tar -xzf - -C "$HOME/trishanku/out.tmp"
+            rm -rf "$HOME/trishanku/out"
+            mv "$HOME/trishanku/out.tmp" "$HOME/trishanku/out"
+            if pm2 describe trishanku-web >/dev/null 2>&1; then
+              pm2 restart trishanku-web
+            else
+              pm2 serve "$HOME/trishanku/out" 3100 --spa --name trishanku-web
+            fi
+            pm2 save
+            sleep 2
+            curl -sf -o /dev/null http://127.0.0.1:3100/
+          '
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

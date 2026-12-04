@@ -66,6 +66,10 @@ export function RuntimeWorkbench() {
   const [pidsLimit, setPidsLimit] = useState(64);
   const [logSearch, setLogSearch] = useState("");
   const [copyFeedback, setCopyFeedback] = useState(false);
+  const [copiedRunCmd, setCopiedRunCmd] = useState(false);
+
+  const LOCAL_RUN_CMD =
+    "git clone https://github.com/AvinashK47/trishanku && cd trishanku && pnpm install && make -C packages/runtime rootfs build && pnpm run dev";
 
   // Active step-by-step simulation state
   const [pendingSim, setPendingSim] = useState<{
@@ -329,6 +333,12 @@ export function RuntimeWorkbench() {
     navigator.clipboard?.writeText(selected.logs.join("\n"));
     setCopyFeedback(true);
     setTimeout(() => setCopyFeedback(false), 1600);
+  };
+
+  const handleCopyRunCmd = () => {
+    navigator.clipboard?.writeText(LOCAL_RUN_CMD);
+    setCopiedRunCmd(true);
+    setTimeout(() => setCopiedRunCmd(false), 1800);
   };
 
   return (
@@ -695,6 +705,59 @@ export function RuntimeWorkbench() {
               <span>
                 Swap: <b>0 MB</b>
               </span>
+            </div>
+
+            <div className="tk-proof-bar" role="status" aria-live="polite">
+              {usingLiveDaemon ? (
+                <>
+                  <span className="tk-proof-bar__msg">
+                    <span className="tk-proof-tag is-live">LIVE KERNEL :8080</span>
+                    <span>Running real packages/runtime/bin/trishanku on host Linux.</span>
+                  </span>
+                  <span className="tk-proof-actions">
+                    <a
+                      className="tk-proof-link"
+                      href="https://github.com/AvinashK47/trishanku/blob/main/packages/runtime/src/main.cpp"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Inspect main.cpp ↗
+                    </a>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="tk-proof-bar__msg">
+                    <span className="tk-proof-tag">SIMULATOR MODE</span>
+                    <span>Replaying in browser. Clone repo to run real C++ syscalls on Linux.</span>
+                  </span>
+                  <span className="tk-proof-actions">
+                    <button
+                      type="button"
+                      onClick={handleCopyRunCmd}
+                      className="tk-mode-btn"
+                      style={{
+                        height: "26px",
+                        padding: "0 8px",
+                        fontSize: "12px",
+                        border: "1px solid var(--line)",
+                        borderRadius: "var(--r-sm)",
+                        color: copiedRunCmd ? "#5ce0a8" : "var(--ink)",
+                      }}
+                    >
+                      {copiedRunCmd ? "Copied run cmd ✓" : "Copy local cmd"}
+                    </button>
+                    <a
+                      className="tk-proof-link"
+                      href="https://github.com/AvinashK47/trishanku/blob/main/packages/runtime/src/main.cpp"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      main.cpp ↗
+                    </a>
+                  </span>
+                </>
+              )}
             </div>
 
             <div className="tk-terminal" ref={terminalRef}>
