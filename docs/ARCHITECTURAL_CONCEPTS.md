@@ -1,19 +1,24 @@
 # 🔱 Trishanku — Architectural Concepts & Kernel Primitives Deep Dive
 
-This document serves as your complete technical reference, interview prep guide, and architectural manual for **Trishanku**. It explains the Linux kernel mechanisms, memory layouts, system calls, and design decisions used throughout the project.
+This document explains the Linux kernel data structures, CPU stack mechanics, Virtual Filesystem pointers, and cgroups v2 internals behind **Trishanku**.
+
+> Want plain-English analogies first? Start with [BEGINNER_GUIDE.md](BEGINNER_GUIDE.md). Want every 3–4 lines of C++ explained? Open [CPP_CODE_WALKTHROUGH.md](CPP_CODE_WALKTHROUGH.md).
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 1. [The Core Philosophy: What is a Container?](#1-the-core-philosophy-what-is-a-container)
 2. [Process Creation: `fork()` vs `clone()`](#2-process-creation-fork-vs-clone)
 3. [Memory Layout & Stack Mechanics on x86_64](#3-memory-layout--stack-mechanics-on-x86_64)
 4. [Linux Namespaces: Masking Global Kernel State](#4-linux-namespaces-masking-global-kernel-state)
 5. [Filesystem Isolation: `chroot` vs `pivot_root`](#5-filesystem-isolation-chroot-vs-pivot_root)
 6. [Control Groups v2 (cgroups v2): Resource Enforcement](#6-control-groups-v2-cgroups-v2-resource-enforcement)
-7. [Phase 1 Recap: What We Built](#7-phase-1-recap-what-we-built)
-8. [Phase 2 Preview: What We Are Building Next](#8-phase-2-preview-what-we-are-building-next)
-9. [Viva & Technical Interview Cheat Sheet](#9-viva--technical-interview-cheat-sheet)
+7. [Phase 1: Process Identity Isolation](#7-phase-1-process-identity-isolation)
+8. [Phase 2: Filesystem Jailing & Alpine Rootfs](#8-phase-2-filesystem-jailing--alpine-rootfs)
+9. [Phase 3: Cgroups v2 Resource Throttling](#9-phase-3-cgroups-v2-resource-throttling)
+10. [Phase 4: Bun Daemon Orchestration](#10-phase-4-bun-daemon-orchestration)
+11. [Phase 5: Next.js 16 Story & Live Workbench](#11-phase-5-nextjs-16-story--live-workbench)
+12. [Viva & Technical Interview Cheat Sheet](#12-viva--technical-interview-cheat-sheet)
 
 ---
 
@@ -208,9 +213,9 @@ When a container exceeds `memory.max`, the Linux kernel's **Out-Of-Memory (OOM) 
 
 ---
 
-## 7. Phase 1 Recap: What We Built, Why, and How
+## 7. Phase 1: Process Identity Isolation
 
-In **Phase 1**, we achieved:
+In **Phase 1**, we established identity isolation before adding storage locks:
 - [x] **Process namespace creation** via `clone()` with `CLONE_NEWPID | CLONE_NEWUTS | CLONE_NEWNS`.
 - [x] **Downward stack allocation (1MB)** with 16-byte boundary alignment.
 - [x] **Hostname isolation** via `sethostname("trishanku-sandbox")`.
@@ -231,7 +236,7 @@ In **Phase 1**, we achieved:
 
 ---
 
-## 8. Phase 2: Filesystem Jailing & Alpine Rootfs (Completed)
+## 8. Phase 2: Filesystem Jailing & Alpine Rootfs
 
 In **Phase 2**, we achieved complete filesystem isolation:
 - [x] **Alpine Linux mini-rootfs integration**: Official Alpine 3.20.0 x86_64 rootfs unpacked in `packages/runtime/rootfs/` via `scripts/fetch-rootfs.sh` (`make rootfs`).
@@ -276,7 +281,7 @@ flowchart TD
 
 ---
 
-## 9. Phase 3: Cgroups v2 Resource Throttling (Completed)
+## 9. Phase 3: Cgroups v2 Resource Throttling
 
 In **Phase 3**, we implemented kernel-level resource enforcement using the unified cgroups v2 tree:
 - [x] **Subtree Controllers**: Enabled `+memory +cpu +pids` in `/sys/fs/cgroup/trishanku/cgroup.subtree_control`.
@@ -316,7 +321,7 @@ sequenceDiagram
 
 ---
 
-## 10. Phase 4: Bun Daemon Orchestration (Completed)
+## 10. Phase 4: Bun Daemon Orchestration
 
 In **Phase 4**, we bridged low-level C++ systems programming with asynchronous TypeScript orchestration:
 - [x] **`Bun.serve` Dual Protocol Engine**: High-performance HTTP server + C-level WebSockets running concurrently on port `8080`.
@@ -326,19 +331,13 @@ In **Phase 4**, we bridged low-level C++ systems programming with asynchronous T
 
 ---
 
-## 11. Phase 5: Next.js 16 Observability UI (Completed)
+## 11. Phase 5: Next.js 16 Story & Live Workbench
 
-In **Phase 5**, we constructed the real-time observability dashboard in `apps/web`:
-- [x] **Next.js 16 App Router & Tailwind CSS**: Dark-mode console matching modern production telemetry standards.
-- [x] **Native WebSocket Integration**: Connects to `ws://localhost:8080/ws` with automatic reconnection and live state synchronization.
-- [x] **1-Click Kernel Tests**:
-  - Alpine OS Release check (`/bin/cat /etc/os-release`)
-  - Isolated Process Tree (`/bin/ps aux` showing PID 1)
-  - Jailed Root Filesystem (`/bin/ls -la /` verifying host isolation)
-  - Normal Workload (16MB inside 32MB limit)
-  - Real-time Linux OOM Killer trigger (32MB inside 16MB limit)
-- [x] **Real-Time Streaming Terminal**: Live auto-scrolling log console displaying raw stdout/stderr streams.
-- [x] **Execution History & Status Badges**: Visual cards displaying container ID, RAM ceiling, status (`RUNNING`, `EXITED`, `OOM_KILLED`), and execution duration.
+In **Phase 5**, we constructed the interactive explainer and telemetry dashboard in `apps/web`:
+- [x] **Interactive 5-Step Story (`BootStory.tsx`)**: Plain-English analogies alongside Host OS vs Container state diffs and C++20 snippets.
+- [x] **Dual Live + Browser Simulator Workbench (`RuntimeWorkbench.tsx`)**: Connects live via `ws://localhost:8080/ws` when the Bun daemon is running, or replays every syscall step-by-step locally in static browser mode.
+- [x] **Animated Architecture & Reality Checks (`ArchitectureDiagrams.tsx`, `RuntimeReality.tsx`)**: Visualizes `pivot_root` + Bun WebSocket dataflow and answers real behavior questions like `df -h` (`statvfs`).
+- [x] **Motion & React Bits UI**: Smooth card spotlights, animated status glyphs (`StatusMark`), and live memory counter transitions (`CountUp`).
 
 ---
 

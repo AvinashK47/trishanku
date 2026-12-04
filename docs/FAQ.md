@@ -333,7 +333,7 @@ When building a real-time observability engine:
      broadcast("container:output", { id, chunk: decoder.decode(value) });
    }
    ```
-4. In `apps/web/src/app/page.tsx`, the browser's `WebSocket.onmessage` handler receives each chunk and appends it to the active container's log array, triggering an instant UI re-render and terminal auto-scroll.
+4. In `apps/web/src/components/RuntimeWorkbench.tsx`, the browser's `WebSocket.onmessage` handler receives each chunk and appends it to the active container's log stream (or replays the step-by-step browser simulator when offline).
 
 > 🧠 **Interview Takeaway:** This architecture decouples the low-level execution engine (C++ binary running under `sudo`) from the web presentation layer. The daemon acts as an unprivileged supervisor and WebSocket multiplexer.
 
